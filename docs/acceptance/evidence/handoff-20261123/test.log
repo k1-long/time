@@ -1,0 +1,72 @@
+PASS: 299 seconds active
+PASS: 300 seconds idle
+PASS: 301 seconds idle
+PASS: missing input stays unknown
+PASS: 32-bit counter rollover
+PASS: future counter stays unknown
+PASS: real SQLite WAL enabled
+PASS: online backup integrity_check
+PASS: backup snapshot excludes later write
+PASS: Win32 sampler returns identity or explicit unknown
+{"ObservedAt":"2026-11-23T01:29:59.6964615+08:00","HasForeground":true,"HasInput":true,"HasWarning":false}
+PASS: formal EF migrations are applied once
+PASS: migration snapshot matches runtime model
+PASS: initial checkpoint commits
+PASS: identical retry does not count twice
+PASS: adjacent samples merge across checkpoints
+PASS: new applications default to Other
+PASS: committed sequence is durable
+PASS: conflicting retry is rejected
+PASS: skipped checkpoint is rejected
+PASS: reopening does not invent downtime usage
+PASS: reopening retains durable retry deduplication
+PASS: idle boundary remains separate
+PASS: adjacent same-reason gaps merge separately
+PASS: disabled title saving writes NULL
+PASS: privacy switch does not silently erase history
+PASS: clock rollback uses a distinct mapping
+PASS: new process run cannot merge with old run
+PASS: overlap rejection preserves stored totals
+PASS: invalid batch rolls back application and checkpoint
+PASS: database failure rolls back complete transaction
+PASS: newer database migration is rejected without rewriting history
+PASS: panel day clips both midnight edges and excludes locked gaps
+PASS: panel totals and timeline use identical bounded intervals
+PASS: panel next day keeps remaining cross-midnight second
+PASS: panel empty day has no invented usage
+PASS: panel timeline honors 23 and 25 hour DST days
+PASS: panel read does not alter persisted records
+PASS: todo migration preserves existing settings and application data
+PASS: todo survives reopening with trimmed title
+PASS: todo rename completion and unfinished ordering persist
+PASS: todo completion can be undone
+PASS: invalid empty edit preserves saved task
+PASS: overlong task is rejected without insertion
+PASS: todo delete affects only selected task and persists
+PASS: Edge friendly display name
+PASS: Explorer friendly display name
+PASS: unconfirmed application names remain unchanged
+PASS: NetEase friendly name and identity
+PASS: music foreground and background overlap counted once
+PASS: music checkpoints retry without duplication
+PASS: music interval clips to selected date boundaries
+PASS: background monitor saves playback and stops accumulating after pause
+Music audio session probe succeeded; playing=False
+PASS: settings migration preserves V1 data
+PASS: title setting survives reopening real SQLite
+PASS: real runtime buffers less than five seconds
+PASS: real runtime commits at five seconds
+PASS: normal stop flushes final partial interval and merges records
+PASS: runtime honors persisted title privacy policy
+PASS: dedicated crash child terminated without graceful shutdown
+PASS: crash retains committed checkpoint and excludes uncommitted interval
+PASS: restart uses new run and never fills downtime
+Passed 61 checks.
+  正在确定要还原的项目…
+  所有项目均是最新的，无法还原。
+  TimeFlow.Core -> D:\16289\Documents\ai项目\桌面使用时长监控\src\TimeFlow.Core\bin\Debug\net10.0\TimeFlow.Core.dll
+  TimeFlow.Core.Tests -> D:\16289\Documents\ai项目\桌面使用时长监控\tests\TimeFlow.Core.Tests\bin\Debug\net10.0\TimeFlow.Core.Tests.dll
+D:\16289\Documents\ai项目\桌面使用时长监控\tests\TimeFlow.Core.Tests\bin\Debug\net10.0\TimeFlow.Core.Tests.dll (.NETCoreApp,Version=v10.0)的测试运行
+总共 1 个测试文件与指定模式相匹配。
+
+已通过! - 失败:     0，通过:    57，已跳过:     0，总计:    57，持续时间: 230 ms - TimeFlow.Core.Tests.dll (net10.0)

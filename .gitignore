@@ -1,0 +1,9 @@
+.tools/
+.nuget/
+artifacts/
+data/
+**/bin/
+**/obj/
+.vs/
+*.user
+

@@ -1,0 +1,359 @@
+<style>
+#tf-design-preview { width:100%; }
+#tf-design-preview .tf-stage { min-height:700px; padding:24px 16px 32px; box-sizing:border-box; display:flex; justify-content:center; align-items:flex-start; }
+#tf-design-preview .tf-panel { --tf-accent:#146E74; --tf-radius:24px; --tf-space:22px; font-family:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI",sans-serif; font-size:14px; line-height:1.5; font-weight:400; color:#24363F; background:#FCFDFE; border:1px solid #DFE8ED; border-radius:var(--tf-radius); width:360px; max-width:100%; padding:var(--tf-space); box-sizing:border-box; box-shadow:0 16px 44px #25425216,0 2px 6px #25425206; position:relative; }
+#tf-design-preview .tf-panel * { box-sizing:border-box; }
+#tf-design-preview .tf-panel [hidden] { display:none!important; }
+#tf-design-preview .tf-panel button { font:inherit; cursor:var(--cursor-interaction,pointer); -webkit-tap-highlight-color:transparent; }
+#tf-design-preview .tf-panel button:focus-visible { outline:2px solid var(--tf-accent); outline-offset:3px; }
+#tf-design-preview .tf-header { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:30px; }
+#tf-design-preview .tf-brand { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:500; letter-spacing:.25px; }
+#tf-design-preview .tf-logomark { display:grid; place-items:center; width:25px; height:25px; border-radius:8px; color:var(--tf-accent); background:color-mix(in srgb,var(--tf-accent) 9%,white); }
+#tf-design-preview .tf-panel svg { width:16px; height:16px; stroke-width:1.65; }
+#tf-design-preview .tf-logomark svg { width:17px; height:17px; }
+#tf-design-preview .tf-header-actions { display:flex; gap:3px; align-items:center; }
+#tf-design-preview .tf-icon { display:grid; place-items:center; width:30px; height:30px; border:0; border-radius:8px; background:transparent; color:#607782; transition:background 150ms,color 150ms; }
+#tf-design-preview .tf-icon:hover { background:#EEF3F6; color:#24363F; }
+#tf-design-preview .tf-icon[aria-pressed=true] { color:var(--tf-accent); background:color-mix(in srgb,var(--tf-accent) 7%,white); }
+#tf-design-preview .tf-clock { text-align:center; padding:24px 0 23px; }
+#tf-design-preview .tf-digits { display:flex; justify-content:center; align-items:baseline; font-family:"Segoe UI Variable Display","Segoe UI",sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; font-weight:400; }
+#tf-design-preview .tf-hm { font-size:62px; line-height:1.12; letter-spacing:-3px; }
+#tf-design-preview .tf-seconds { font-size:25px; color:#607782; letter-spacing:-.4px; margin-left:5px; }
+#tf-design-preview .tf-date { color:#5C737F; font-size:12px; margin-top:10px; letter-spacing:.4px; }
+#tf-design-preview .tf-app { background:#F1F6F8; border-radius:16px; padding:17px; }
+#tf-design-preview .tf-app-head { display:flex; gap:10px; align-items:center; min-width:0; }
+#tf-design-preview .tf-app-icon { width:35px; height:35px; flex-shrink:0; border-radius:10px; display:grid; place-items:center; background:#E1EEF6; color:#33749D; }
+#tf-design-preview .tf-app-icon svg { width:20px; height:20px; }
+#tf-design-preview .tf-app-copy { min-width:0; flex:1; }
+#tf-design-preview .tf-app-name { font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#tf-design-preview .tf-document { color:#546D7A; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+#tf-design-preview .tf-session { display:flex; justify-content:space-between; align-items:end; margin-top:17px; }
+#tf-design-preview .tf-session-label { color:#526A77; font-size:12px; }
+#tf-design-preview .tf-session-value { font-family:"Segoe UI Variable Display","Segoe UI",sans-serif; font-size:29px; line-height:1; letter-spacing:-.8px; font-variant-numeric:tabular-nums; margin-top:7px; }
+#tf-design-preview .tf-recording { display:flex; align-items:center; gap:5px; color:#286F61; font-size:11px; white-space:nowrap; padding-bottom:2px; }
+#tf-design-preview .tf-dot { width:6px; height:6px; border-radius:50%; background:currentColor; }
+#tf-design-preview .tf-totals { margin-top:22px; }
+#tf-design-preview .tf-totals-heading { font-size:11px; color:#58707C; display:flex; align-items:center; justify-content:space-between; }
+#tf-design-preview .tf-total-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:11px; }
+#tf-design-preview .tf-stat + .tf-stat { border-left:1px solid #E4EBEF; padding-left:20px; }
+#tf-design-preview .tf-stat-label { color:#58707C; font-size:12px; margin-bottom:4px; }
+#tf-design-preview .tf-stat-value { font-size:23px; line-height:1.3; font-variant-numeric:tabular-nums; letter-spacing:-.6px; }
+#tf-design-preview .tf-stat-value small { font-size:12px; color:#536B78; margin:0 3px; letter-spacing:0; }
+#tf-design-preview .tf-actions { display:none; }
+#tf-design-preview .tf-header [data-do="collapse"], #tf-design-preview .tf-mini [data-do="collapse"], #tf-design-preview .tf-menu [data-do="save"] { display:none; }
+#tf-design-preview .tf-action { display:flex; align-items:center; justify-content:center; gap:8px; min-height:39px; border-radius:11px; padding:8px 13px; font-size:12px!important; border:1px solid #E1E9ED; background:#FCFDFE; color:#3B5563; transition:background 150ms,border-color 150ms; }
+#tf-design-preview .tf-action:hover { background:#F0F5F7; border-color:#CEDDE3; }
+#tf-design-preview .tf-action-primary { flex:1; background:color-mix(in srgb,var(--tf-accent) 9%,white); border-color:transparent; color:var(--tf-accent); }
+#tf-design-preview .tf-action-primary:hover { background:color-mix(in srgb,var(--tf-accent) 14%,white); border-color:transparent; }
+#tf-design-preview .tf-foot { display:flex; justify-content:center; align-items:center; gap:5px; color:#59707B; font-size:11px; margin-top:15px; min-height:18px; }
+#tf-design-preview .tf-foot svg { width:13px; height:13px; }
+#tf-design-preview .tf-menu { position:absolute; top:59px; right:18px; padding:6px; z-index:5; width:168px; background:#FFFFFF; border:1px solid #DCE6EC; border-radius:12px; box-shadow:0 10px 28px #2542521A; }
+#tf-design-preview .tf-menu button { display:flex; gap:10px; align-items:center; width:100%; padding:9px 10px; border:0; border-radius:7px; background:transparent; color:#354F5C; font-size:12px; text-align:left; }
+#tf-design-preview .tf-menu button:hover { background:#EEF4F6; }
+#tf-design-preview .tf-settings { padding-top:24px; min-height:430px; }
+#tf-design-preview .tf-settings-title { font-size:18px; font-weight:500; margin-bottom:22px; }
+#tf-design-preview .tf-option { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:17px 0; border-bottom:1px solid #E5ECEF; }
+#tf-design-preview .tf-option-label { font-size:13px; }
+#tf-design-preview .tf-help { color:#58707C; font-size:11px; line-height:1.65; margin-top:5px; }
+#tf-design-preview .tf-option input { accent-color:var(--tf-accent); width:17px; height:17px; flex-shrink:0; }
+#tf-design-preview .tf-path { margin-top:24px; font-size:12px; color:#3F5C6C; overflow-wrap:anywhere; }
+#tf-design-preview .tf-back { margin-top:26px; }
+#tf-design-preview .tf-mini { display:none; align-items:center; gap:16px; }
+#tf-design-preview .tf-mini-time { font-size:26px; letter-spacing:-1px; line-height:1.1; white-space:nowrap; font-variant-numeric:tabular-nums; }
+#tf-design-preview .tf-mini-right { flex:1; min-width:0; }
+#tf-design-preview .tf-mini-name { color:#4D6573; font-size:11px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+#tf-design-preview .tf-mini-session { font-size:14px; font-variant-numeric:tabular-nums; margin-top:3px; }
+#tf-design-preview .tf-panel.is-compact { width:334px; padding:16px 17px; border-radius:20px; }
+#tf-design-preview .tf-panel.is-compact .tf-header,
+#tf-design-preview .tf-panel.is-compact .tf-main,
+#tf-design-preview .tf-panel.is-compact .tf-settings { display:none!important; }
+#tf-design-preview .tf-panel.is-compact .tf-mini { display:flex; }
+#tf-design-preview .tf-panel[data-paused=true] .tf-recording { color:#7D6546; }
+#tf-design-preview .tf-panel .tf-play { display:none; }
+#tf-design-preview .tf-panel[data-paused=true] .tf-play { display:inline-flex; }
+#tf-design-preview .tf-panel[data-paused=true] .tf-pause { display:none; }
+#tf-design-preview .tf-usage .tf-clock { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; text-align:left; padding:22px 0 20px; gap:8px; }
+#tf-design-preview .tf-usage .tf-hm { font-size:29px; letter-spacing:-1px; }
+#tf-design-preview .tf-usage .tf-seconds { font-size:16px; margin-left:3px; }
+#tf-design-preview .tf-usage .tf-date { margin-top:0; font-size:11px; }
+#tf-design-preview .tf-usage .tf-app { padding:24px 12px 27px; background:#F1F7F7; }
+#tf-design-preview .tf-usage .tf-app-head { justify-content:center; }
+#tf-design-preview .tf-usage .tf-app-copy { flex:0 1 auto; }
+#tf-design-preview .tf-usage .tf-app-icon { width:32px; height:32px; }
+#tf-design-preview .tf-usage .tf-document { max-width:208px; }
+#tf-design-preview .tf-usage .tf-session { flex-direction:column; align-items:center; gap:17px; margin-top:25px; text-align:center; }
+#tf-design-preview .tf-usage .tf-session-label { letter-spacing:1px; }
+#tf-design-preview .tf-usage .tf-session-value { font-size:52px; letter-spacing:-2px; margin-top:10px; }
+#tf-design-preview .tf-restore { align-self:flex-start; margin-top:150px; font-family:"Segoe UI","Microsoft YaHei UI",sans-serif; color:#48616F; background:#FCFDFE; padding:12px 20px; border:1px solid #DAE5EA; border-radius:12px; cursor:var(--cursor-interaction,pointer); }
+#tf-design-preview .tf-drag { cursor:grab; user-select:none; touch-action:none; }
+#tf-design-preview .tf-drag:active { cursor:grabbing; }
+@media (max-width:380px) {
+  #tf-design-preview .tf-stage { padding:20px 8px 28px; min-height:740px; }
+  #tf-design-preview .tf-panel { --tf-space:18px; }
+  #tf-design-preview .tf-hm { font-size:56px; }
+  #tf-design-preview .tf-header-actions { gap:0; }
+  #tf-design-preview .tf-mini { gap:10px; }
+  #tf-design-preview .tf-mini-time { font-size:23px; }
+}
+@media (pointer:coarse) {
+  #tf-design-preview .tf-icon { min-width:38px; min-height:44px; }
+  #tf-design-preview .tf-action { min-height:44px; }
+  #tf-design-preview .tf-menu button { min-height:44px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #tf-design-preview .tf-panel button { transition:none; }
+}
+
+#tf-design-preview .tf-shell { width:360px;max-width:100%;filter:drop-shadow(0 12px 20px #25425213); }
+#tf-design-preview .tf-panel { box-shadow:none;clip-path:inset(0 0 calc(100% - 82px) 0 round 20px); }
+#tf-design-preview .tf-panel.is-compact { width:360px;padding:var(--tf-space);border-radius:var(--tf-radius); }
+#tf-design-preview .tf-panel.is-compact .tf-header { display:flex!important; }
+#tf-design-preview .tf-panel.is-compact .tf-main:not([hidden]),#tf-design-preview .tf-panel.is-compact .tf-settings:not([hidden]) { display:block!important; }
+#tf-design-preview .tf-header,#tf-design-preview .tf-main,#tf-design-preview .tf-settings { opacity:1;transform:translateY(0);transition:opacity 200ms ease,transform 360ms cubic-bezier(.22,.8,.24,1); }
+#tf-design-preview .tf-panel.is-compact .tf-header,#tf-design-preview .tf-panel.is-compact .tf-main,#tf-design-preview .tf-panel.is-compact .tf-settings { opacity:0;transform:translateY(-7px);pointer-events:none; }
+#tf-design-preview .tf-mini { display:flex!important;position:absolute;top:17px;left:18px;right:18px;height:47px;opacity:0;pointer-events:none;transition:opacity 150ms ease; }
+#tf-design-preview .tf-panel.is-compact .tf-mini { opacity:1;pointer-events:auto; }
+#tf-design-preview .tf-hover-open { position:absolute;inset:-6px;border:0;background:transparent;border-radius:12px;z-index:2; }
+#tf-design-preview .tf-mini-right { padding-left:4px; }
+#tf-design-preview .tf-mini-session { font-size:12px;margin-top:1px; }
+#tf-design-preview .tf-meter { height:8px;margin-top:17px;background:#DBE7EA;border-radius:6px;overflow:hidden; }
+#tf-design-preview .tf-meter-fill { height:100%;width:100%;background:var(--tf-accent);border-radius:inherit;transform:scaleX(.81);transform-origin:left;transition:transform 650ms linear; }
+#tf-design-preview .tf-meter-scale { display:flex;justify-content:space-between;gap:8px;margin-top:8px;color:#526A77;font-size:11px; }
+#tf-design-preview .tf-mini-meter { height:3px;background:#DAE7E9;border-radius:3px;overflow:hidden;margin-top:5px; }
+#tf-design-preview .tf-session { align-items:center; }
+#tf-design-preview .tf-session > div:first-child { display:flex;align-items:baseline;gap:12px; }
+#tf-design-preview .tf-session-value { font-size:19px;margin-top:0;color:var(--tf-accent); }
+#tf-design-preview .tf-usage .tf-session { align-items:stretch;text-align:left;gap:0; }
+#tf-design-preview .tf-usage .tf-session > div:first-child { justify-content:space-between; }
+#tf-design-preview .tf-usage .tf-session-value { font-size:26px;margin-top:0; }
+#tf-design-preview .tf-usage .tf-recording { margin-top:12px; }
+@media(prefers-reduced-motion:reduce) {
+  #tf-design-preview .tf-header,#tf-design-preview .tf-main,#tf-design-preview .tf-settings,#tf-design-preview .tf-mini,#tf-design-preview .tf-meter-fill { transition:none; }
+}
+</style>
+<div id="tf-design-preview" class="viz-carousel viz-dotted-background" aria-label="TimeFlow 浅色面板设计" data-previous-label="上一种布局" data-next-label="下一种布局">
+  <section data-variant="时钟优先" aria-label="时钟优先布局">
+    <div class="tf-stage">
+      <div class="tf-panel tf-clock-first" aria-label="时钟优先面板" data-paused="false">
+        <div class="tf-header tf-drag">
+          <div class="tf-brand"><span class="tf-logomark"><i data-lucide="waves" aria-hidden="true"></i></span>TimeFlow</div>
+          <div class="tf-header-actions">
+            <button class="tf-icon" data-do="pin" aria-label="取消置顶" aria-pressed="true" data-tooltip="始终置顶"><i data-lucide="pin" aria-hidden="true"></i></button>
+            <button class="tf-icon" data-do="settings" aria-label="打开面板设置" aria-expanded="false" data-tooltip="设置"><i data-lucide="settings-2" aria-hidden="true"></i></button>
+            <button class="tf-icon" data-do="menu" aria-label="更多操作" aria-expanded="false"><i data-lucide="ellipsis" aria-hidden="true"></i></button>
+
+          </div>
+        </div>
+        <div class="tf-main">
+          <div class="tf-clock"><div class="tf-digits"><span class="tf-hm">14:32</span><span class="tf-seconds">:08</span></div><div class="tf-date">11月19日 · 星期四</div></div>
+          <div class="tf-app">
+            <div class="tf-app-head">
+              <span class="tf-app-icon"><i data-lucide="code-xml" aria-hidden="true"></i></span>
+              <div class="tf-app-copy"><div class="tf-app-name">Visual Studio Code</div><div class="tf-document" data-tooltip="TimeFlow · ProbeWindow.cs">TimeFlow · ProbeWindow.cs</div></div>
+            </div>
+            <div class="tf-session">
+              <div><div class="tf-session-label">本次活跃</div><div class="tf-session-value">24:18</div></div>
+              <div class="tf-recording"><span class="tf-dot"></span><span class="tf-state-label">记录中</span></div>
+            </div>
+            <div class="tf-meter" role="meter" aria-label="本次活跃时长，30分钟刻度" aria-valuemin="0" aria-valuemax="1800" aria-valuenow="1458"><div class="tf-meter-fill"></div></div>
+            <div class="tf-meter-scale"><span>本次连续活跃</span><span>30 分钟刻度</span></div>
+          </div>
+          <div class="tf-totals">
+            <div class="tf-totals-heading"><span>累计记录</span><span>自开始使用以来</span></div>
+            <div class="tf-total-grid">
+              <div class="tf-stat"><div class="tf-stat-label">活跃时间</div><div class="tf-stat-value">3<small>时</small>42<small>分</small></div></div>
+              <div class="tf-stat"><div class="tf-stat-label">空闲时间</div><div class="tf-stat-value">28<small>分</small></div></div>
+            </div>
+          </div>
+          <div class="tf-foot" aria-live="polite"><i data-lucide="shield-check" aria-hidden="true"></i><span class="tf-save-label">仅在本机记录</span></div>
+        </div>
+        <div class="tf-settings" hidden>
+          <div class="tf-settings-title">面板设置</div>
+          <label class="tf-option"><span><span class="tf-option-label">保存窗口标题</span><div class="tf-help">标题可能包含文档或聊天信息</div></span><input type="checkbox" checked aria-label="保存窗口标题"></label>
+          <div class="tf-path">数据目录<div class="tf-help">当前工作目录 / data / timeflow.db</div></div>
+
+          <button class="tf-action tf-back" data-do="settings"><i data-lucide="arrow-left" aria-hidden="true"></i>返回面板</button>
+        </div>
+        <div class="tf-menu" hidden>
+          <button data-do="hide"><i data-lucide="panel-bottom-close" aria-hidden="true"></i>隐藏到托盘</button>
+
+          <button data-do="close"><i data-lucide="power" aria-hidden="true"></i>退出 TimeFlow</button>
+        </div>
+        <div class="tf-mini"><button class="tf-hover-open" aria-label="展开详细数据" data-do="open"></button>
+          <div class="tf-mini-time tf-drag">14:32:08</div>
+          <div class="tf-mini-right"><div class="tf-mini-name">Visual Studio Code</div><div class="tf-mini-session">24:18</div><div class="tf-mini-meter" role="meter" aria-label="本次活跃时长，30分钟刻度" aria-valuemin="0" aria-valuemax="1800" aria-valuenow="1458"><div class="tf-meter-fill"></div></div></div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+  <section data-variant="使用优先" aria-label="使用优先布局" hidden><div class="tf-stage"></div></section>
+</div>
+<script>
+(() => {
+  const root = document.getElementById('tf-design-preview');
+  const original = root.querySelector('.tf-panel');
+  const alternative = original.cloneNode(true);
+  alternative.classList.remove('tf-clock-first');
+  alternative.classList.add('tf-usage');
+  alternative.setAttribute('aria-label', '使用优先面板');
+  root.querySelector('[data-variant="使用优先"] .tf-stage').appendChild(alternative);
+  const started = Date.now();
+  const models = [];
+  const saved = globalThis.openai && window.openai.widgetState;
+  const savedModels = saved && saved.modelContent && saved.modelContent.designs || [];
+  function remember() {
+    if (globalThis.openai && window.openai.setWidgetState) window.openai.setWidgetState({
+      modelContent: { designs: models.map(m => ({ name:m.name, radius:m.design.radius, accent:m.design.accent, spacing:m.design.spacing })) },
+      privateContent: { panels:models.map(m => ({ name:m.name, collapsed:m.collapsed })) }
+    }).catch(() => {});
+  }
+  root.querySelectorAll('.tf-panel').forEach((panel, index) => {
+    const name = index === 0 ? '时钟优先' : '使用优先';
+    const restored = savedModels.find(x => x.name === name) || {};
+    const model = { panel, name, paused:false, seconds:1458, collapsed:true, settings:false,
+      design:{radius:restored.radius || 24, accent:restored.accent || '#146E74', spacing:restored.spacing || 22} };
+    models.push(model);
+    let leaveTimer, enterTimer, motion = null, firstRender = true;
+    panel.addEventListener('pointerenter', () => {
+      clearTimeout(leaveTimer); clearTimeout(enterTimer); enterTimer = setTimeout(() => { model.collapsed = false; model.render(); }, 75);
+    });
+    panel.addEventListener('pointerleave', () => {
+      clearTimeout(enterTimer); clearTimeout(leaveTimer);
+      leaveTimer = setTimeout(() => {
+        if (model.settings || !panel.querySelector('.tf-menu').hidden || panel.querySelector(':focus-visible')) return;
+        model.collapsed = true; model.render();
+      }, 550);
+    });
+    panel.addEventListener('focusin', () => {
+      clearTimeout(leaveTimer);
+      if (model.collapsed) {
+        model.collapsed = false; model.render();
+        requestAnimationFrame(() => panel.querySelector('[data-do="settings"]').focus({preventScroll:true}));
+      }
+    });
+    panel.addEventListener('focusout', () => {
+      setTimeout(() => {
+        if (!panel.contains(document.activeElement) && !panel.matches(':hover') && !model.settings) {
+          model.collapsed = true; model.render();
+        }
+      }, 100);
+    });
+    const stage = panel.closest('.tf-stage');
+    const shell = document.createElement('div'); shell.className = 'tf-shell'; panel.before(shell); shell.appendChild(panel);
+    const restore = document.createElement('button');
+    restore.type = 'button'; restore.className = 'tf-restore'; restore.textContent = '重新显示面板'; restore.hidden = true;
+    stage.appendChild(restore);
+    const render = () => {
+      const previousClip = getComputedStyle(panel).clipPath;
+      if (motion) motion.cancel();
+      panel.style.setProperty('--tf-accent',model.design.accent);
+      panel.style.setProperty('--tf-radius',model.design.radius+'px');
+      panel.style.setProperty('--tf-space',model.design.spacing+'px');
+      panel.dataset.paused = String(model.paused);
+      panel.classList.toggle('is-compact',model.collapsed);
+      panel.querySelector('.tf-main').hidden = model.settings;
+      panel.querySelector('.tf-settings').hidden = !model.settings;
+      panel.querySelectorAll('[data-do="settings"]').forEach(b => b.setAttribute('aria-expanded',String(model.settings)));
+      panel.querySelector('.tf-state-label').textContent = model.paused ? '已暂停' : '记录中';
+      panel.querySelector('.tf-mini-name').textContent = 'Visual Studio Code';
+      ['.tf-header','.tf-main','.tf-settings'].forEach(selector => {
+        const node = panel.querySelector(selector); node.inert = model.collapsed; node.setAttribute('aria-hidden',String(model.collapsed));
+      });
+      panel.querySelector('.tf-mini').inert = !model.collapsed;
+      const height = panel.getBoundingClientRect().height;
+      const bottom = model.collapsed ? (height > 0 ? Math.max(0,height-82)+'px' : 'calc(100% - 82px)') : '0px';
+      const targetClip = 'inset(0px 0px '+bottom+' 0px round '+(model.collapsed ? 20 : model.design.radius)+'px)';
+      panel.style.clipPath = targetClip;
+      if (!firstRender && !matchMedia('(prefers-reduced-motion:reduce)').matches && previousClip !== targetClip)
+        motion = panel.animate([{clipPath:previousClip},{clipPath:targetClip}],{duration:model.collapsed?300:380,easing:'cubic-bezier(.22,.8,.24,1)'});
+      firstRender = false;
+    };
+    panel.addEventListener('click',event => {
+      const button = event.target.closest('[data-do]');
+      if (!button) return;
+      const action = button.dataset.do;
+      const menu = panel.querySelector('.tf-menu');
+      if (action !== 'menu') { menu.hidden = true; panel.querySelector('[data-do="menu"]').setAttribute('aria-expanded','false'); }
+      if (action === 'open') { model.collapsed = false; }
+      if (action === 'collapse') { model.collapsed = !model.collapsed; model.settings = false; panel.style.transform = ''; panel.dataset.x = '0'; panel.dataset.y = '0'; }
+      if (action === 'settings') model.settings = !model.settings;
+      if (action === 'pin') {
+        const pressed = button.getAttribute('aria-pressed') !== 'true';
+        button.setAttribute('aria-pressed',String(pressed)); button.setAttribute('aria-label',pressed ? '取消置顶' : '始终置顶');
+      }
+      if (action === 'menu') { menu.hidden = !menu.hidden; button.setAttribute('aria-expanded',String(!menu.hidden)); }
+      if (action === 'hide' || action === 'close') { shell.hidden = true; restore.hidden = false; }
+      render(); updateTimes(); remember();
+    });
+    restore.addEventListener('click',() => { shell.hidden = false; restore.hidden = true; panel.style.transform = ''; panel.dataset.x = '0'; panel.dataset.y = '0'; });
+    let drag = null;
+    panel.addEventListener('pointerdown',event => {
+      if (!event.target.closest('.tf-drag') || event.target.closest('button')) return;
+      const rect = panel.getBoundingClientRect(), outer = stage.getBoundingClientRect();
+      drag = { x:event.clientX,y:event.clientY,left:rect.left,top:rect.top,baseX:Number(panel.dataset.x || 0),baseY:Number(panel.dataset.y || 0),
+        minX:outer.left+8-rect.left,maxX:outer.right-8-rect.right,minY:outer.top+8-rect.top,maxY:outer.bottom-16-rect.bottom };
+      panel.setPointerCapture(event.pointerId);
+    });
+    panel.addEventListener('pointermove',event => {
+      if (!drag) return;
+      const dx = Math.max(drag.minX,Math.min(drag.maxX,event.clientX-drag.x));
+      const dy = Math.max(drag.minY,Math.min(drag.maxY,event.clientY-drag.y));
+      panel.dataset.x = drag.baseX+dx; panel.dataset.y = drag.baseY+dy;
+      panel.style.transform = 'translate('+panel.dataset.x+'px,'+panel.dataset.y+'px)';
+    });
+    panel.addEventListener('pointerup',() => { drag = null; });
+    panel.addEventListener('pointercancel',() => { drag = null; });
+    panel.addEventListener('keydown',event => {
+      if (event.key === 'Escape') { model.settings = false; panel.querySelector('.tf-menu').hidden = true; render(); }
+    });
+    model.render = render;
+    render();
+    if (globalThis.Tweak) {
+      const tweak = new Tweak({container:panel,onChange:() => {render(); remember();}});
+      tweak.addSlider(model.design,'radius',{label:'圆角',min:12,max:30,unit:'px'});
+      tweak.addSlider(model.design,'spacing',{label:'留白',min:16,max:28,unit:'px'});
+      tweak.addColorPicker(model.design,'accent',{label:'点缀色',reference:'--tf-accent'});
+    }
+  });
+  function updateTimes() {
+    const elapsed = Math.floor((Date.now()-started)/1000);
+    const base = 14*3600+32*60+8+elapsed;
+    const hh = String(Math.floor(base/3600)%24).padStart(2,'0');
+    const mm = String(Math.floor(base/60)%60).padStart(2,'0');
+    const ss = String(base%60).padStart(2,'0');
+    models.forEach(model => {
+      const panel = model.panel;
+      panel.querySelector('.tf-hm').textContent = hh+':'+mm;
+      panel.querySelector('.tf-seconds').textContent = ':'+ss;
+      panel.querySelector('.tf-mini-time').textContent = hh+':'+mm+':'+ss;
+      const seconds = model.seconds;
+      const value = seconds >= 3600 ? String(Math.floor(seconds/3600)).padStart(2,'0')+':' : '';
+      const time = value+String(Math.floor(seconds/60)%60).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+      panel.querySelector('.tf-session-value').textContent = time;
+      panel.querySelector('.tf-mini-session').textContent = time;
+      panel.querySelectorAll('[role="meter"]').forEach(meter => {
+        meter.setAttribute('aria-valuenow',String(Math.min(seconds,1800)));
+        meter.setAttribute('aria-valuetext',time+'，30分钟刻度，持续记录');
+        meter.querySelector('.tf-meter-fill').style.transform = 'scaleX('+Math.min(seconds/1800,1)+')';
+      });
+      panel.querySelector('.tf-meter-scale span:last-child').textContent = seconds >= 1800 ? '已满30分钟，继续累计' : '30 分钟刻度';
+    });
+  }
+  window.addEventListener('openai:set_globals',event => {
+    const state = event.detail && event.detail.globals && event.detail.globals.widgetState;
+    const designs = state && state.modelContent && state.modelContent.designs || [];
+    models.forEach(model => {
+      const design = designs.find(x => x.name === model.name);
+      if (!design) return;
+      if (typeof design.radius === 'number') model.design.radius = design.radius;
+      if (typeof design.spacing === 'number') model.design.spacing = design.spacing;
+      if (typeof design.accent === 'string') model.design.accent = design.accent;
+      model.render();
+    });
+  });
+  updateTimes();
+  const timer = setInterval(() => { models.forEach(m => {if(!m.paused)m.seconds++;}); updateTimes(); },1000);
+  window.addEventListener('pagehide',() => clearInterval(timer),{once:true});
+})();
+</script>

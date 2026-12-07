@@ -1,0 +1,21 @@
+{
+  "Samples": 5,
+  "NativeTopmost": true,
+  "ShowActivated": false,
+  "ForegroundUnchanged": true,
+  "InteractionChecks": [
+    "reminder preferences survive SQLite reload",
+    "reminder shows half-hour and only unfinished tasks",
+    "reminder uses native no-activate style",
+    "ranking loads saved active durations",
+    "ranking switches to foreground denominator"
+  ],
+  "DayLoaded": false,
+  "TrayVisible": true,
+  "DpiScale": 1,
+  "SessionEventsSubscribed": true,
+  "PendingIntervals": 0,
+  "SavedActiveMs": 1984,
+  "StoredSegments": 2,
+  "AllTitlesDisabled": false
+}
