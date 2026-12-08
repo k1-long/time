@@ -20,14 +20,37 @@ public sealed class TodoStore(string databasePath)
     }
     public void Save(string id, string title, bool completed)
     {
-        title = title.Trim();
-        if (title.Length is < 1 or > 200) throw new ArgumentException("任务名称需要 1–200 个字符。");
+        title = ValidateTitle(title);
+
         using var db = Open(); using var command = db.CreateCommand();
         command.CommandText = "INSERT INTO Todos(Id,Title,Completed,CreatedUtc) VALUES($id,$title,$done,$created) ON CONFLICT(Id) DO UPDATE SET Title=excluded.Title,Completed=excluded.Completed";
         command.Parameters.AddWithValue("$id", id); command.Parameters.AddWithValue("$title", title);
         command.Parameters.AddWithValue("$done", completed); command.Parameters.AddWithValue("$created", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         command.ExecuteNonQuery();
     }
+    public void Rename(string id, string title) =>
+        Update(id, "UPDATE Todos SET Title=$value WHERE Id=$id", ValidateTitle(title));
+
+    public void SetCompleted(string id, bool completed) =>
+        Update(id, "UPDATE Todos SET Completed=$value WHERE Id=$id", completed);
+
+    private void Update(string id, string sql, object value)
+    {
+        using var db = Open();
+        using var command = db.CreateCommand();
+        command.CommandText = sql;
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$value", value);
+        if (command.ExecuteNonQuery() == 0) throw new InvalidOperationException("任务已不存在。");
+    }
+
+    private static string ValidateTitle(string title)
+    {
+        title = title.Trim();
+        if (title.Length is < 1 or > 200) throw new ArgumentException("任务名称需要 1–200 个字符。");
+        return title;
+    }
+
     public void Delete(string id)
     {
         using var db = Open(); using var command = db.CreateCommand();

@@ -30,6 +30,10 @@ public sealed class TrackingSession
     private readonly ITrackingPersistence store;
     private readonly UsageTracker tracker;
     private readonly Func<bool>? sessionAvailable;
+    private bool explicitlyLocked;
+
+    // 桌面探测可以补足漏掉的锁定信号，但不能取消仍生效的系统锁定。
+    private bool IsSessionLocked() => explicitlyLocked || sessionAvailable?.Invoke() == false;
     private readonly Guid runId = Guid.NewGuid();
     private readonly List<UsageSlice> pendingSlices = new();
     private readonly List<TrackingGap> pendingGaps = new();
@@ -124,7 +128,7 @@ public sealed class TrackingSession
                     case Kind.Tick:
                         if (initialized && error is null && sessionAvailable is not null)
                         {
-                            bool locked = !sessionAvailable();
+                            bool locked = IsSessionLocked();
                             if (locked != tracker.IsLocked)
                             {
                                 Add(tracker.SetLocked(locked)); current = null; Flush();
@@ -148,7 +152,8 @@ public sealed class TrackingSession
                         if (command.Value) Add(tracker.Pause()); else { EnsureHealthy(); Add(tracker.Resume()); }
                         current = null; Flush(); break;
                     case Kind.Lock:
-                        Add(tracker.SetLocked(command.Value)); current = null;
+                        explicitlyLocked = command.Value;
+                        Add(tracker.SetLocked(IsSessionLocked())); current = null;
                         if (initialized && error is null) Flush();
                         break;
                     case Kind.Suspend:

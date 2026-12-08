@@ -125,6 +125,39 @@ public sealed class TrackingSessionTests
     }
 
     [Fact]
+    public async Task ExplicitLockSurvivesAvailableDesktopUntilUnlock()
+    {
+        var clock = new Clock();
+        var sampler = new Sampler();
+        var desktopAvailable = true;
+        var session = new TrackingSession(clock, sampler, new Store(), false, () => desktopAvailable);
+        await session.Ready;
+        try
+        {
+            await session.SetLockedAsync(true);
+            clock.Advance(1000);
+            await session.SampleNowAsync();
+            Assert.True(session.Snapshot.Locked);
+            Assert.Equal(0, sampler.Count);
+
+            desktopAvailable = false;
+            await session.SetLockedAsync(false);
+            Assert.True(session.Snapshot.Locked);
+            await session.SampleNowAsync();
+            Assert.Equal(0, sampler.Count);
+
+            desktopAvailable = true;
+            await session.SampleNowAsync();
+            Assert.False(session.Snapshot.Locked);
+            Assert.Equal(1, sampler.Count);
+        }
+        finally
+        {
+            await session.StopAsync();
+        }
+    }
+
+    [Fact]
     public async Task NewRunLoadsHistoryButDoesNotContinuePreviousSession()
     {
         var clock = new Clock(); var store = new Store();

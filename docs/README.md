@@ -1,5 +1,7 @@
 # TimeFlow 文档索引
 
+最新实机验证见 [2026-12-09 网易云后台统计](acceptance/MUSIC_PLAYBACK_20261209.md)。
+
 从 [决定索引](DECISIONS.md) 查来源、替代关系与待决项。历史设计中的“当前”和“最新”适用于各自记录版本。原始验证文件位于 acceptance/evidence/handoff-20261123。
 
 当前入口：[HANDOFF](../HANDOFF.md) → [产品](../PRD.md) / [架构](../ARCHITECTURE.md) / [任务](../ROADMAP.md) / [运行](../README.md)。

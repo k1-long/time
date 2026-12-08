@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using TimeFlow.Core;
 using TimeFlow.Infrastructure.Persistence;
 using TimeFlow.Infrastructure.Windows;
@@ -37,6 +37,7 @@ try
     PersistenceChecks.Run(directory, Check);
     PanelReaderChecks.Run(directory, Check);
     TodoChecks.Run(directory, Check);
+    BackupRestoreChecks.Run(directory, Check);
     await MusicChecks.Run(directory, Check);
     await RuntimeChecks.Run(directory, Check);
     Console.WriteLine($"Passed {passed} checks.");

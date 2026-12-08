@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -36,6 +36,7 @@ public sealed partial class ProbeWindow : Window
     private readonly List<string> history = new();
     private readonly nint foregroundBefore;
     private bool subscribed, allowClose, closing;
+    private bool sessionLocked, sessionDisconnected;
     private string? lastError;
     private MusicPlaybackMonitor? musicMonitor;
     private MusicPlaybackStore musicStore = null!;
@@ -162,12 +163,23 @@ public sealed partial class ProbeWindow : Window
     }
     private async void SessionChanged(object sender, SessionSwitchEventArgs e)
     {
-        if (e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.RemoteDisconnect or SessionSwitchReason.ConsoleDisconnect) reminderLocked = true;
-        if (e.Reason is SessionSwitchReason.SessionUnlock or SessionSwitchReason.RemoteConnect or SessionSwitchReason.ConsoleConnect) reminderLocked = false;
+        // 重连只结束断连状态，锁屏仍需收到解锁事件。
+        bool wasUnavailable = sessionLocked || sessionDisconnected;
+        switch (e.Reason)
+        {
+            case SessionSwitchReason.SessionLock: sessionLocked = true; break;
+            case SessionSwitchReason.SessionUnlock: sessionLocked = false; break;
+            case SessionSwitchReason.RemoteDisconnect:
+            case SessionSwitchReason.ConsoleDisconnect: sessionDisconnected = true; break;
+            case SessionSwitchReason.RemoteConnect:
+            case SessionSwitchReason.ConsoleConnect: sessionDisconnected = false; break;
+        }
+
+        bool unavailable = sessionLocked || sessionDisconnected;
+        reminderLocked = unavailable;
         try
         {
-            if (e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.RemoteDisconnect or SessionSwitchReason.ConsoleDisconnect) await session.SetLockedAsync(true);
-            if (e.Reason == SessionSwitchReason.SessionUnlock) await session.SetLockedAsync(false);
+            if (unavailable != wasUnavailable) await session.SetLockedAsync(unavailable);
             await Dispatcher.InvokeAsync(() => AddEvent("会话：" + e.Reason));
         }
         catch { /* 错误通过服务快照显示。 */ }

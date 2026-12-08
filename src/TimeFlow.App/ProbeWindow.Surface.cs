@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -32,10 +32,10 @@ public sealed partial class ProbeWindow
     private readonly TextBlock durationLabel = Label("00:00:00", Token("Size13"));
     private readonly TextBlock heroClock = Label("", Token("ClockSize"));
     private readonly TextBlock dateLabel = Label("", Token("Size12"), true);
-    private readonly TextBlock activeTotal = Label("—", Token("StatisticSize"));
-    private readonly TextBlock idleTotal = Label("—", Token("StatisticSize"));
-    private readonly TextBlock foregroundTotal = Label("—", Token("StatisticSize"));
-    private readonly System.Collections.Generic.List<TextBlock> metricLabels = new();
+    private readonly TextBlock activeTotal = Label("活跃  —", Token("Size13"));
+    private readonly TextBlock idleTotal = Label("空闲  —", Token("Size13"));
+    private readonly TextBlock foregroundTotal = Label("前台  —", Token("Size13"));
+    private readonly TextBlock statisticsTitle = Label("时间统计", Token("SectionSize"));
     private readonly TextBlock dayCaption = Label("今日 · 已保存记录", Token("Size11"), true);
     private readonly Canvas timeline = new() { Height = 14, ClipToBounds = true };
     private readonly ProgressBar activeProgress = new() { Minimum = 0, Maximum = 1800000, Height = 4,
@@ -232,9 +232,11 @@ public sealed partial class ProbeWindow
             if (closing || !IsLoaded) return;
             // 日期选择在后台读取期间可能变化，丢弃旧请求，避免覆盖新日期。
             if ((displayedDay == default ? DateOnly.FromDateTime(DateTime.Now) : displayedDay) != date) { nextDayRead = default; return; }
-            for (int i = 0; i < metricLabels.Count; i++) metricLabels[i].Text = (today ? "今日" : "当日") + new[] { "活跃", "空闲", "前台" }[i];
-            day = result; todayActive = read.Today; activeTotal.Text = ShortTime(result.ActiveMs); idleTotal.Text = ShortTime(result.IdleMs);
-            foregroundTotal.Text = ShortTime(result.ActiveMs + result.IdleMs);
+            statisticsTitle.Text = today ? "今日统计" : $"{date:MM月dd日}统计";
+            day = result; todayActive = read.Today;
+            activeTotal.Text = "活跃  " + ShortTime(result.ActiveMs);
+            idleTotal.Text = "空闲  " + ShortTime(result.IdleMs);
+            foregroundTotal.Text = "前台  " + ShortTime(result.ActiveMs + result.IdleMs);
             dayCaption.Text = today ? "今日使用时间" : $"{date:MM月dd日}使用时间"; dayCaption.ToolTip = "已保存记录，约五秒更新"; DrawTimeline();
         }
         catch { dayCaption.Text = "今日记录暂不可读 · 稍后重试"; }
@@ -334,9 +336,10 @@ public sealed partial class ProbeWindow
     {
         settingsPanel.Visibility = Visibility.Collapsed; lowerPanel.Visibility = Visibility.Collapsed; statisticsPanel.Visibility = Visibility.Visible;
         statisticsPanel.Children.Clear();
-        statisticsPanel.Children.Add(Label(displayedDay == default ? "今日统计" : displayedDay.ToString("MM月dd日统计"), Token("SectionSize")));
-        foreach(var item in new[] { ("活跃",activeTotal.Text), ("空闲",idleTotal.Text), ("前台",foregroundTotal.Text) })
-            statisticsPanel.Children.Add(Label(item.Item1+"  "+item.Item2,Token("Size13")));
+        statisticsPanel.Children.Add(statisticsTitle);
+        statisticsPanel.Children.Add(activeTotal);
+        statisticsPanel.Children.Add(idleTotal);
+        statisticsPanel.Children.Add(foregroundTotal);
         statisticsPanel.Children.Add(ActionButton("软件使用排行", "查看每日软件使用排行", OpenRanking));
         statisticsPanel.Children.Add(ActionButton("返回待办", "返回主面板", () => { statisticsPanel.Visibility=Visibility.Collapsed; SelectLower(true); }));
     }

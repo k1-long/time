@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -31,8 +31,16 @@ public sealed partial class ProbeWindow
         {
             var options = new TimeFlow.Infrastructure.Persistence.ReminderPreferences(Sound: false, AtScreenCorner: true);
             await Task.Run(() => reminderStore.Save(options));
+            var availableStore = reminderStore;
+            // SQLite 无法把目录当作数据库，模拟启动时偏好存储暂不可读。
+            reminderStore = new TimeFlow.Infrastructure.Persistence.ReminderPreferencesStore(output);
             await InitializeReminders();
-            Check(reminderReady && reminderPreferences == options, "reminder preferences survive SQLite reload");
+            Check(!reminderReady && reminderRetryAt.HasValue, "unreadable reminder settings schedule a retry");
+            reminderStore = availableStore;
+            reminderRetryAt = Environment.TickCount64;
+            CheckReminder();
+            for (int i = 0; !reminderReady && i < 100; i++) await Task.Delay(20);
+            Check(reminderReady && reminderPreferences == options, "reminder preferences recover from a transient read failure");
             await Task.Run(() =>
             {
                 todoStore.Save("open", "待办示例", false);
@@ -61,6 +69,31 @@ public sealed partial class ProbeWindow
             for (int i = 0; basis.Text == "正在读取记录…" && i < 100; i++) await Task.Delay(20);
             Check(basis.Text.Contains("当日总前台"), "ranking switches to foreground denominator");
             ranking.Close();
+
+            async Task RefreshStatisticsDay()
+            {
+                nextDayRead = default;
+                RefreshDay();
+                for (int i = 0; readingDay && i < 100; i++) await Task.Delay(20);
+                if (readingDay) throw new TimeoutException("Statistics day read did not complete.");
+            }
+
+            SetExpanded(true);
+            await RefreshStatisticsDay();
+            ShowStatistics();
+            string ActiveStatistics() => ((System.Windows.Controls.TextBlock)statisticsPanel.Children[1]).Text;
+            var initialActive = ActiveStatistics();
+            await session.SampleNowAsync();
+            await Task.Delay(1200);
+            await session.SampleNowAsync();
+            await session.FlushAsync();
+            await RefreshStatisticsDay();
+            Check(ActiveStatistics() != initialActive && ActiveStatistics() == "活跃  " + ShortTime(day!.ActiveMs),
+                "open statistics reflects newly saved usage");
+            displayedDay = DateOnly.FromDateTime(DateTime.Now).AddDays(-1);
+            await RefreshStatisticsDay();
+            Check(((System.Windows.Controls.TextBlock)statisticsPanel.Children[0]).Text == displayedDay.ToString("MM月dd日统计") &&
+                ActiveStatistics() == "活跃  0秒", "open statistics reflects the selected historical date");
             return checks;
         }
         if (Environment.GetEnvironmentVariable("TIMEFLOW_THEME_CHECK") == "1")
@@ -101,10 +134,16 @@ public sealed partial class ProbeWindow
             var first = (await Task.Run(todoStore.Read))[0];
             EditTodo(first); todoEditor.Text = "检查任务面板"; CommitTodo(); await todoOperation;
             Check((await Task.Run(todoStore.Read)).Count == 2 && (await Task.Run(todoStore.Read))[0].Title == "检查任务面板", "todo editor rename preserves item count");
+            EditTodo((await Task.Run(todoStore.Read)).Single(x => x.Id == first.Id));
+            todoEditor.Text = new string('长', 200);
             var row = (System.Windows.Controls.DockPanel)todoRows.Children[0];
             var checkbox = (System.Windows.Controls.CheckBox)row.Children[0];
             checkbox.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); await todoOperation;
             Check((await Task.Run(todoStore.Read)).Single(x => x.Id == first.Id).Completed, "todo completion control persists state");
+            CommitTodo();
+            await todoOperation;
+            var renamed = (await Task.Run(todoStore.Read)).Single(x => x.Id == first.Id);
+            Check(renamed.Completed && renamed.Title == new string('长', 200), "saving a long title preserves completion changed during editing");
             Check(!completedExpanded && todoRows.Children.OfType<System.Windows.Controls.Button>().Count() == 1 && todoRows.Children.Count == 2, "completed items default to folded group");
             var fold = todoRows.Children.OfType<System.Windows.Controls.Button>().Single();
             fold.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
@@ -121,6 +160,26 @@ public sealed partial class ProbeWindow
             CapturePanel(output, "todos.png", PanelHeight);
             CancelTodoEdit(); SelectLower(false);
             Check(todoPanel.Visibility == Visibility.Visible && timeline.IsVisible, "timeline and tasks stay visible together");
+
+            const int additional = 496;
+            await Task.Run(() =>
+            {
+                for (int i = 0; i < additional; i++)
+                    todoStore.Save($"bulk-{i}", $"合成任务 {i}", completed: i >= 400);
+            });
+            RunTodo(() => {});
+            await todoOperation;
+            var names = todoRows.Children.OfType<System.Windows.Controls.DockPanel>()
+                .SelectMany(x => x.Children.OfType<System.Windows.Controls.TextBlock>());
+            Check(names.Any(x => x.Text.Length == 200 && x.ToolTip is string tip && tip == x.Text),
+                "long todo title stays available in the row tooltip");
+            Check(todoSummary.Text.StartsWith("待办 404 项") && todoRows.Children.Count == 405,
+                "500 todos retain correct count and completed group stays folded");
+            var scroll = todoPanel.Children.OfType<System.Windows.Controls.ScrollViewer>().Single();
+            scroll.ScrollToBottom();
+            UpdateLayout();
+            Check(scroll.VerticalOffset > 0 && todoPanel.TranslatePoint(new Point(0, todoPanel.ActualHeight), surface).Y < PanelHeight,
+                "large todo list scrolls without expanding the capsule");
             return checks;
         }
         if (Environment.GetEnvironmentVariable("TIMEFLOW_VISUAL_CHECK") == "1")

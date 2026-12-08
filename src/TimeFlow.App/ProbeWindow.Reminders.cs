@@ -21,18 +21,26 @@ public sealed partial class ProbeWindow
     private ReminderPreferencesStore reminderStore = null!;
     private Window? reminderWindow, reminderSettings;
     private bool reminderReady, reminderBusy;
+    private long? reminderRetryAt;
     private Task reminderSave = Task.CompletedTask;
     private volatile bool reminderLocked, reminderSuspended;
     private readonly SoundPlayer hourlySound = CreateChime(2), halfHourlySound = CreateChime(1);
 
     private async Task InitializeReminders()
     {
+        reminderRetryAt = null;
+        var previous = reminderPreferences;
         try
         {
-            reminderPreferences = await Task.Run(reminderStore.Read);
+            var loaded = await Task.Run(reminderStore.Read);
+            // 读取期间可能已有新设置，避免用先前的读取结果覆盖。
+            if (ReferenceEquals(reminderPreferences, previous)) reminderPreferences = loaded;
             reminderReady = true;
         }
-        catch { }
+        catch
+        {
+            reminderRetryAt = Environment.TickCount64 + 5000;
+        }
     }
 
     private bool CanNotify => !closing && !reminderLocked && !reminderSuspended &&
@@ -40,7 +48,12 @@ public sealed partial class ProbeWindow
 
     private void CheckReminder()
     {
-        if (!reminderReady) return;
+        if (!reminderReady)
+        {
+            if (!closing && reminderRetryAt is { } retryAt && Environment.TickCount64 >= retryAt)
+                _ = InitializeReminders();
+            return;
+        }
         var slot = reminderSchedule.Observe(DateTimeOffset.Now, CanNotify,
             reminderPreferences.Hourly, reminderPreferences.HalfHourly);
         if (slot is { } time) ShowReminder(time, false);
@@ -140,17 +153,31 @@ public sealed partial class ProbeWindow
             ? System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)bottom.X, (int)bottom.Y - 1))
             : System.Windows.Forms.Screen.FromPoint(System.Windows.Forms.Cursor.Position);
         var area = screen.WorkingArea;
-        var dpi = VisualTreeHelper.GetDpi(window);
-        body.Measure(new Size(255, double.PositiveInfinity));
-        int width = (int)Math.Ceiling(window.Width * dpi.DpiScaleX);
-        int height = (int)Math.Ceiling((window.ActualHeight > 0 ? window.ActualHeight : body.DesiredSize.Height + 30) * dpi.DpiScaleY);
-        int y = (int)bottom.Y + 8;
-        bool corner = !mainVisible || (expanded && preferCorner) || y + height > area.Bottom;
-        int x = corner ? area.Right - width - 12 : (int)bottom.X;
-        if (corner) y = area.Bottom - height - 12;
-        x = Math.Clamp(x, area.Left, Math.Max(area.Left, area.Right - width));
-        y = Math.Clamp(y, area.Top, Math.Max(area.Top, area.Bottom - height));
-        MoveReminder(new WindowInteropHelper(window).Handle, 0, x, y, 0, 0, 0x15);
+        var handle = new WindowInteropHelper(window).Handle;
+        bool crossesScreen = System.Windows.Forms.Screen.FromHandle(handle).DeviceName != screen.DeviceName;
+        Place();
+
+        // 跨屏移动会改变提醒窗的 DPI，等 WPF 完成新布局再按实际尺寸夹紧。
+        if (crossesScreen)
+            _ = window.Dispatcher.InvokeAsync(() =>
+            {
+                if (window.IsVisible) Place();
+            }, DispatcherPriority.ContextIdle);
+
+        void Place()
+        {
+            var dpi = VisualTreeHelper.GetDpi(window);
+            body.Measure(new Size(255, double.PositiveInfinity));
+            int width = (int)Math.Ceiling(window.Width * dpi.DpiScaleX);
+            int height = (int)Math.Ceiling((window.ActualHeight > 0 ? window.ActualHeight : body.DesiredSize.Height + 30) * dpi.DpiScaleY);
+            int y = (int)bottom.Y + 8;
+            bool corner = !mainVisible || (expanded && preferCorner) || y + height > area.Bottom;
+            int x = corner ? area.Right - width - 12 : (int)bottom.X;
+            if (corner) y = area.Bottom - height - 12;
+            x = Math.Clamp(x, area.Left, Math.Max(area.Left, area.Right - width));
+            y = Math.Clamp(y, area.Top, Math.Max(area.Top, area.Bottom - height));
+            MoveReminder(handle, 0, x, y, 0, 0, 0x15);
+        }
     }
 
     private void OpenReminderSettings()

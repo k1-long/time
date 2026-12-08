@@ -44,7 +44,7 @@ Windows 桌面时间感知组件，现有实现为 WPF + .NET 10 + SQLite。接�
 
 ## 数据与验证
 
-验证前核对实例实际使用的数据目录。隔离验证通过 DataDirectory 指向项目 .tools 下的专用目录。迁移失败时停止该次验证，保留原数据目录和备份，记录命令与错误，再用临时库复现。备份需取得 SQLite 一致性快照，正式恢复演练尚待安排。结果按日期和实际覆盖范围归入 [验收索引](docs/README.md)。
+验证前核对实例实际使用的数据目录。隔离验证通过 DataDirectory 指向项目 .tools 下的专用目录。迁移失败时停止该次验证，保留原数据目录和备份，记录命令与错误，再用临时库复现。备份需取得 SQLite 一致性快照。正式表结构已通过[隔离备份恢复演练](docs/acceptance/BACKUP_RESTORE_20261209.md)，真实库恢复及应用内操作仍待验证。结果按日期和实际覆盖范围归入 [验收索引](docs/README.md)。
 
 默认 data/timeflow.db，运行时可能有 -wal / -shm；旧位置备份 data/previous-location-backup。不要只复制活动主库当备份，不要删真实 data。表结构/迁移见 [架构](ARCHITECTURE.md)。
 

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Windows.Media.Animation;
@@ -20,7 +20,7 @@ public sealed partial class ProbeWindow
     private readonly StackPanel lowerPanel = new();
     private Task todoOperation = Task.CompletedTask;
     private string? editingTodo;
-    private bool editingCompleted, todoBusy, completedExpanded;
+    private bool todoBusy, completedExpanded;
     private IReadOnlyList<TodoItem> todoItems = Array.Empty<TodoItem>();
     private readonly TextBlock todoPlaceholder = Label("添加一个任务…", Token("Size12"), true);
 
@@ -57,7 +57,7 @@ public sealed partial class ProbeWindow
     private void EditTodo(TodoItem? item)
     {
         if (todoBusy) return;
-        editingTodo = item?.Id; editingCompleted = item?.Completed ?? false;
+        editingTodo = item?.Id;
         todoPlaceholder.Text = item is null ? "添加一个任务…" : "修改任务…";
         todoEditor.Text = item?.Title ?? ""; todoEditor.Visibility = Visibility.Visible;
         todoEditor.Focus(); todoEditor.SelectAll(); todoError.Text = "";
@@ -71,8 +71,15 @@ public sealed partial class ProbeWindow
         if (todoBusy) return;
         string title = todoEditor.Text.Trim();
         if (title.Length == 0) { todoError.Text = "请输入任务名称。"; return; }
-        string id = editingTodo ?? Guid.NewGuid().ToString("N"); bool done = editingCompleted;
-        RunTodo(() => todoStore.Save(id, title, done), true, editingTodo is null);
+        if (editingTodo is { } existing)
+        {
+            // 编辑期间可能已勾选完成，改名只写标题。
+            RunTodo(() => todoStore.Rename(existing, title), closeEditor: true);
+            return;
+        }
+
+        string id = Guid.NewGuid().ToString("N");
+        RunTodo(() => todoStore.Save(id, title, completed: false), closeEditor: true, continueAdding: true);
     }
     private void RunTodo(Action operation, bool closeEditor = false, bool continueAdding = false, Func<Task>? transition = null)
     {
@@ -96,7 +103,7 @@ public sealed partial class ProbeWindow
             todoBusy = false; todoPanel.IsEnabled = true;
             if (continueAdding && todoError.Text.Length == 0)
             {
-                editingTodo = null; editingCompleted = false; todoPlaceholder.Text = "添加一个任务…";
+                editingTodo = null; todoPlaceholder.Text = "添加一个任务…";
                 todoEditor.Focus();
             }
         }
@@ -127,7 +134,7 @@ public sealed partial class ProbeWindow
                 {
                     check.IsChecked = item.Completed;
                     // 保存成功后才显示完成反馈，失败保留原状态；过渡结束后再重新分组。
-                    RunTodo(() => todoStore.Save(item.Id, item.Title, !item.Completed), transition: item.Completed ? null : async () =>
+                    RunTodo(() => todoStore.SetCompleted(item.Id, !item.Completed), transition: item.Completed ? null : async () =>
                     {
                         check.IsChecked = true; name.TextDecorations = TextDecorations.Strikethrough;
                         if (SystemParameters.ClientAreaAnimation)
