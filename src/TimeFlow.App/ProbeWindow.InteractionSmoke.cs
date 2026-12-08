@@ -57,6 +57,32 @@ public sealed partial class ProbeWindow
             Check(!popup.ShowActivated && (GetWindowLong(new WindowInteropHelper(popup).Handle, -20) & 0x08000000) != 0,
                 "reminder uses native no-activate style");
             popup.Close();
+
+            OpenReminderSettings();
+            var audioSettings = reminderSettings ?? throw new InvalidOperationException("No reminder settings window.");
+            var reminderPanel = (System.Windows.Controls.StackPanel)audioSettings.Content;
+            var auditions = reminderPanel.Children.OfType<System.Windows.Controls.StackPanel>().Single();
+            void VerifyAudition(string caption, System.Media.SoundPlayer expected)
+            {
+                var button = auditions.Children.OfType<System.Windows.Controls.Button>().Single(x => Equals(x.Content, caption));
+                var wave = expected.Stream;
+                // 注入非法 WAV，检查指定按钮的路由和错误反馈，不让测试播放声音。
+                using var invalidWave = new MemoryStream(new byte[44]);
+                expected.Stream = invalidWave;
+                try
+                {
+                    button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                    var status = reminderPanel.Children.OfType<System.Windows.Controls.TextBlock>().Single(x => x.Text == "提示音未能播放。");
+                    Check(status.IsVisible && reminderWindow is null && reminderPreferences == options,
+                        caption + " routes to its sound without showing a popup or changing settings");
+                    status.Text = "";
+                }
+                finally { expected.Stream = wave; }
+            }
+
+            VerifyAudition("试听整点", hourlySound);
+            VerifyAudition("试听半点", halfHourlySound);
+            audioSettings.Close();
             await session.FlushAsync();
             OpenRanking();
             var ranking = rankingWindow ?? throw new InvalidOperationException("No ranking window");

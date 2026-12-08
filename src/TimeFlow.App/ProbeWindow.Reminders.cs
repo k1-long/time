@@ -135,11 +135,7 @@ public sealed partial class ProbeWindow
             window.Show();
             PositionReminder(window, body, preferences.AtScreenCorner);
             if (!window.IsMouseOver) timeout.Start();
-            if (preferences.Sound)
-            {
-                var sound = time.Minute == 0 ? hourlySound : halfHourlySound;
-                try { sound.Play(); } catch { }
-            }
+            if (preferences.Sound) TryPlayReminderSound(time.Minute == 0);
         }
         finally { reminderBusy = false; }
     }
@@ -217,12 +213,38 @@ public sealed partial class ProbeWindow
         Toggle("整点提醒", p.Hourly, value => Change(reminderPreferences with { Hourly = value }));
         Toggle("半点提醒", p.HalfHourly, value => Change(reminderPreferences with { HalfHourly = value }));
         Toggle("播放提示音", p.Sound, value => Change(reminderPreferences with { Sound = value }));
+        var audition = new StackPanel { Orientation = Orientation.Horizontal };
+        var auditionStatus = Label("", Token("Size12"), true);
+        auditionStatus.Visibility = Visibility.Collapsed;
+        void Audition(bool hourly)
+        {
+            bool played = TryPlayReminderSound(hourly);
+            auditionStatus.Text = played ? "" : "提示音未能播放。";
+            auditionStatus.Visibility = played ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        audition.Children.Add(ActionButton("试听整点", "试听整点提示音", () => Audition(true)));
+        audition.Children.Add(ActionButton("试听半点", "试听半点提示音", () => Audition(false)));
+        panel.Children.Add(audition);
+        panel.Children.Add(auditionStatus);
         Toggle("显示未完成待办", p.ShowTasks, value => Change(reminderPreferences with { ShowTasks = value }));
         Toggle("大胶囊展开时提醒放在屏幕右下角", p.AtScreenCorner, value => Change(reminderPreferences with { AtScreenCorner = value }));
         panel.Children.Add(ActionButton("立即预览", "预览提醒浮窗与音效", () => ShowReminder(DateTime.Now, true)));
         panel.Children.Add(message);
         window.Content = panel;
         window.Show();
+    }
+
+    private bool TryPlayReminderSound(bool hourly)
+    {
+        var sound = hourly ? hourlySound : halfHourlySound;
+        try
+        {
+            sound.Play();
+            return true;
+        }
+        catch (InvalidOperationException) { return false; }
+        catch (TimeoutException) { return false; }
     }
 
     private static SoundPlayer CreateChime(int notes)
