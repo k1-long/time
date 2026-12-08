@@ -15,7 +15,7 @@ namespace TimeFlow.App;
 public sealed partial class ProbeWindow
 {
     // 仅 --ui-smoke：实际移动系统鼠标并点击真实按钮，不用直接调用展开方法冒充悬停验证。
-    private async Task<IReadOnlyList<string>> CheckPanelInteraction(string output)
+    private async Task<IReadOnlyList<string>> CheckPanelInteraction(string output, TimeFlow.Infrastructure.Persistence.TrackingStore store)
     {
         var checks = new List<string>();
         void Check(bool condition, string name)
@@ -83,6 +83,17 @@ public sealed partial class ProbeWindow
             VerifyAudition("试听整点", hourlySound);
             VerifyAudition("试听半点", halfHourlySound);
             audioSettings.Close();
+            var localStart = new DateTimeOffset(DateTime.Today).AddMinutes(10);
+            await Task.Run(() =>
+            {
+                var slices = new[]
+                {
+                    new TimeFlow.Core.Tracking.UsageSlice("process:shellhost", "ShellHost", "", localStart, 1000, TimeFlow.Core.Tracking.UsageState.Active),
+                    new TimeFlow.Core.Tracking.UsageSlice(@"path:C:\fixture\ShellHost.exe", "ShellHost", "", localStart.AddSeconds(1), 2000, TimeFlow.Core.Tracking.UsageState.Active),
+                    new TimeFlow.Core.Tracking.UsageSlice("process:shellexperiencehost", "ShellExperienceHost", "", localStart.AddSeconds(3), 3000, TimeFlow.Core.Tracking.UsageState.Active)
+                };
+                store.Append(Guid.NewGuid(), 1, new(slices, Array.Empty<TimeFlow.Core.Tracking.TrackingGap>(), null, 0, false), saveTitles: false);
+            });
             await session.FlushAsync();
             OpenRanking();
             var ranking = rankingWindow ?? throw new InvalidOperationException("No ranking window");
@@ -90,6 +101,15 @@ public sealed partial class ProbeWindow
             var basis = (System.Windows.Controls.TextBlock)content.Children[2];
             for (int i = 0; basis.Text == "正在读取记录…" && i < 100; i++) await Task.Delay(20);
             Check(basis.Text.Contains("当日总使用"), "ranking loads saved active durations");
+            var rankingRows = (System.Windows.Controls.StackPanel)((System.Windows.Controls.ScrollViewer)content.Children[3]).Content;
+            var duplicateRows = rankingRows.Children.OfType<System.Windows.Controls.DockPanel>()
+                .Where(row => ((System.Windows.Controls.TextBlock)row.Children[1]).Text.Contains("Windows 系统界面")).ToArray();
+            var duplicateLabels = duplicateRows.Select(row => (System.Windows.Controls.TextBlock)row.Children[1]).ToArray();
+            Check(duplicateLabels.Length == 3 && duplicateLabels.Select(x => x.ToolTip).Distinct().Count() == 3 &&
+                duplicateLabels.All(x => !x.Text.Contains(@"C:\fixture") && x.ToolTip is string tip && !tip.Contains(@"C:\fixture")),
+                "ranking distinguishes same-name applications without exposing installed paths");
+            Check(duplicateRows.Select(row => ((System.Windows.Controls.TextBlock)row.Children[0]).Text.Split(' ')[0])
+                .SequenceEqual(new[] { "3秒", "2秒", "1秒" }), "same-name ranking items keep separate durations");
             var controls = (System.Windows.Controls.DockPanel)content.Children[1];
             ((System.Windows.Controls.ComboBox)controls.Children[0]).SelectedIndex = 2;
             for (int i = 0; basis.Text == "正在读取记录…" && i < 100; i++) await Task.Delay(20);

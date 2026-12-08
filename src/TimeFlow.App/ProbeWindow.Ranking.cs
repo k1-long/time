@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -66,22 +66,32 @@ public sealed partial class ProbeWindow
                     var result = day.Intervals.Where(x => (usage || foreground || x.State == UsageState.Active) &&
                             !(usage && ApplicationNames.IsMusic(x.ApplicationIdentity, x.ApplicationName)))
                         .GroupBy(x => x.ApplicationIdentity)
-                        .Select(group => (Name: ApplicationNames.Resolve(group.Key, group.Last().ApplicationName),
+                        .Select(group => (Name: ApplicationNames.Resolve(group.Key, group.Last().ApplicationName), Identity: (string?)group.Key,
                             Time: group.Sum(x => x.DurationMs))).ToList();
                     if (usage)
                     {
                         var intervals = day.Intervals.Where(x => ApplicationNames.IsMusic(x.ApplicationIdentity, x.ApplicationName))
                             .Select(x => new MusicInterval(x.StartUtcMs, x.DurationMs));
                         long musicTime = MusicPlaybackStore.UnionDuration(intervals.Concat(musicStore.Read(day.StartUtcMs, day.EndUtcMs)));
-                        if (musicTime > 0) result.Add(("网易云音乐", musicTime));
+                        if (musicTime > 0) result.Add(("网易云音乐", null, musicTime));
                     }
-                    return result.OrderByDescending(x => x.Time).ThenBy(x => x.Name).ToArray();
+                    return result.OrderByDescending(x => x.Time).ThenBy(x => x.Name).ThenBy(x => x.Identity, StringComparer.Ordinal).ToArray();
                 });
                 if (rankingWindow != window || version != request) return;
                 long total = result.Sum(x => x.Time);
                 basis.Text = $"占比基于当日总{(usage ? "使用" : foreground ? "前台" : "活跃")}时间 · {ShortTime(total)}";
                 basis.ToolTip = usage ? "使用时间为前台时间，网易云还包含后台播放，重叠只计一次。不同软件可同时使用。" : "按所选口径统计已保存记录。";
                 if (total == 0) rows.Children.Add(Label("这一天暂无使用记录。", Token("Size13"), true));
+                // 以身份顺序编号，避免用时长排序变化时交换同名项的标记。
+                var names = result.GroupBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+                    .SelectMany(group => group.OrderBy(item => item.Identity, StringComparer.Ordinal).Select((item, offset) =>
+                    {
+                        string source = item.Identity is { } identity ? ApplicationNames.GetProcessName(identity, "同名") : "使用时间合计";
+                        if (string.IsNullOrWhiteSpace(source)) source = "同名";
+                        string label = group.Count() == 1 ? item.Name : $"{item.Name}（{source} · {offset + 1}）";
+                        return (Key: (item.Name, item.Identity), Label: label);
+                    }))
+                    .ToDictionary(item => item.Key, item => item.Label);
                 int index = 0;
                 foreach (var item in result)
                 {
@@ -90,8 +100,9 @@ public sealed partial class ProbeWindow
                     var value = Label($"{ShortTime(item.Time)}  ·  {share:P1}", Token("Size12"), true);
                     DockPanel.SetDock(value, Dock.Right);
                     row.Children.Add(value);
-                    var name = Label($"{++index}  {item.Name}", Token("Size13"));
-                    name.ToolTip = item.Name;
+                    string displayName = names[(item.Name, item.Identity)];
+                    var name = Label($"{++index}  {displayName}", Token("Size13"));
+                    name.ToolTip = displayName;
                     row.Children.Add(name);
                     rows.Children.Add(row);
                     rows.Children.Add(new ProgressBar

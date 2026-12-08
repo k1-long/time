@@ -86,7 +86,7 @@ public sealed partial class ProbeWindow : Window
                 File.Delete(Path.Combine(output, "ui-smoke.json"));
                 await Task.Delay(1500);
                 bool foregroundPreserved = WindowsForegroundSampler.GetForegroundWindow() == foregroundBefore;
-                var interactionChecks = await CheckPanelInteraction(output);
+                var interactionChecks = await CheckPanelInteraction(output, store);
                 await session.FlushAsync();
                 var state = session.Snapshot;
                 var rows = await Task.Run(store.ReadAll);

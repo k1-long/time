@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 
 namespace TimeFlow.Infrastructure.Windows;
 
@@ -15,9 +15,9 @@ public static class ApplicationNames
     };
 
     public static bool IsMusic(string identity, string name) =>
-        Stem(identity, name).Equals("cloudmusic", StringComparison.OrdinalIgnoreCase);
+        GetProcessName(identity, name).Equals("cloudmusic", StringComparison.OrdinalIgnoreCase);
 
-    private static string Stem(string identity, string fallback)
+    public static string GetProcessName(string identity, string fallback)
     {
         if (identity.StartsWith("path:", StringComparison.OrdinalIgnoreCase))
             return Path.GetFileNameWithoutExtension(identity[5..]);
@@ -26,7 +26,7 @@ public static class ApplicationNames
 
     public static string Resolve(string identity, string fallback)
     {
-        string stem = Stem(identity, fallback);
+        string stem = GetProcessName(identity, fallback);
         if (Names.TryGetValue(stem, out string? value)) return value;
         // 旧记录沿用原始身份，名称显示单独解析；不通过改名误合并不同软件。
         if (identity.StartsWith("path:", StringComparison.OrdinalIgnoreCase) &&
