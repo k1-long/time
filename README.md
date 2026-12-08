@@ -1,5 +1,7 @@
 # TimeFlow
 
+电脑灵动岛
+
 Windows 桌面时间感知组件，现有实现为 WPF + .NET 10 + SQLite。接手项目先读 [HANDOFF.md](HANDOFF.md)。
 
 ## 运行环境
