@@ -37,12 +37,24 @@ internal static class BackupRestoreChecks
 
         var wal = new FileInfo(sourcePath + "-wal");
         check(wal.Exists && wal.Length > 32, "TimeFlow backup source has an active WAL");
-        using (var snapshot = Open(backupPath, SqliteOpenMode.ReadWriteCreate))
-            online.BackupDatabase(snapshot);
+        source.BackupTo(backupPath);
 
         // 备份后继续使用源库，恢复结果应停留在备份时点。
         todos.Rename("saved", "备份后改名");
         todos.Save("later", "备份后新增", false);
+        bool overwriteRejected = false;
+        try { source.BackupTo(backupPath); }
+        catch (IOException) { overwriteRejected = true; }
+        check(overwriteRejected, "manual backup refuses to overwrite the existing snapshot");
+        check(!File.Exists(backupPath + "-wal") && !File.Exists(backupPath + "-shm") &&
+            !Directory.EnumerateFiles(root, ".timeflow-backup-*").Any(), "manual backup publishes one self-contained file");
+
+        string failedPath = Path.Combine(root, "rehearsal-failed.db");
+        bool failureReported = false;
+        try { new TrackingStore(Path.Combine(root, "missing-source.db")).BackupTo(failedPath); }
+        catch (SqliteException) { failureReported = true; }
+        check(failureReported && !File.Exists(failedPath) && !Directory.EnumerateFiles(root, ".timeflow-backup-*").Any(),
+            "failed manual backup publishes no file and removes staging");
         using (var snapshot = Open(backupPath, SqliteOpenMode.ReadOnly))
         {
             check(IsValid(snapshot), "TimeFlow snapshot passes integrity and foreign key checks");

@@ -53,7 +53,7 @@ public sealed partial class ProbeWindow : Window
             store, sessionAvailable: smoke ? null : WindowsDesktopAvailability.IsAvailable);
         reminderStore = new ReminderPreferencesStore(Path.Combine(directory, "timeflow.db"));
         musicStore = new MusicPlaybackStore(Path.Combine(directory, "timeflow.db"));
-        BuildSurface(Path.Combine(directory, "timeflow.db"));
+        BuildSurface(Path.Combine(directory, "timeflow.db"), store);
         titles.Click += async (_, _) =>
         {
             titles.IsEnabled = false;
@@ -208,7 +208,7 @@ public sealed partial class ProbeWindow : Window
         e.Cancel = true;
         if (closing) return;
         closing = true;
-        try { if (musicMonitor is not null) { await musicMonitor.StopAsync(); musicMonitor = null; } await reminderSave; await todoOperation; await session.StopAsync(); }
+        try { if (musicMonitor is not null) { await musicMonitor.StopAsync(); musicMonitor = null; } await reminderSave; await todoOperation; await backupOperation; await session.StopAsync(); }
         catch
         {
             if (MessageBox.Show(this, "未保存数据写入失败。是否仍退出？选择“是”会丢弃未保存部分。", "退出前保存失败", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)

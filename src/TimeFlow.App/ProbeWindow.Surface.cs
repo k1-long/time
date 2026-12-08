@@ -83,7 +83,7 @@ public sealed partial class ProbeWindow
         return button;
     }
 
-    private void BuildSurface(string databasePath)
+    private void BuildSurface(string databasePath, TrackingStore store)
     {
         panelReader = new PanelReader(databasePath);
         Title = "TimeFlow"; Width = PanelWidth; Height = PanelHeight;
@@ -148,6 +148,7 @@ public sealed partial class ProbeWindow
         var hint = Label("用于回顾具体窗口，标题可能包含敏感信息。", Token("Size11"), true);
         hint.TextWrapping = TextWrapping.Wrap; hint.Margin = Inset("Spacing9"); privacy.Children.Add(hint);
         settingsPanel.Children.Add(new Border { Background = Paint("PanelBrush"), CornerRadius = (CornerRadius)FindResource("SettingRadius"), Padding = Inset("SettingPadding"), Child = privacy });
+        AddBackupControl(store);
         sheet.Children.Add(settingsPanel); sheet.Children.Add(statisticsPanel);
         retryButton = ActionButton("重试记录", "修复数据目录后重试保存并恢复记录", async () =>
         {
@@ -158,7 +159,7 @@ public sealed partial class ProbeWindow
         settingsPanel.Children.Add(retryButton);
         events.Visibility = Visibility.Collapsed;
         enterTimer.Tick += (_, _) => { enterTimer.Stop(); if (surface.IsMouseOver && !dragging) SetExpanded(true); };
-        leaveTimer.Tick += (_, _) => { leaveTimer.Stop(); if (!PointerWithinSurface() && !dragging && !historyOpen && !todoDialogOpen && !todoEditor.IsKeyboardFocusWithin) SetExpanded(false); };
+        leaveTimer.Tick += (_, _) => { leaveTimer.Stop(); if (!PointerWithinSurface() && !dragging && !historyOpen && !todoDialogOpen && !backupDialogOpen && !todoEditor.IsKeyboardFocusWithin) SetExpanded(false); };
         surface.MouseEnter += (_, _) =>
         {
             leaveTimer.Stop();
@@ -331,6 +332,61 @@ public sealed partial class ProbeWindow
         reveal.BeginAnimation(RectangleGeometry.RectProperty, null);
         reveal.Rect = new Rect(0, upward ? PanelHeight - CapsuleHeight : 0, PanelWidth, CapsuleHeight);
     }
+    private Task backupOperation = Task.CompletedTask;
+    private bool backupDialogOpen;
+
+    private void AddBackupControl(TrackingStore store)
+    {
+        var status = Label("", Token("Size11"), true);
+        status.TextWrapping = TextWrapping.Wrap;
+        status.Visibility = Visibility.Collapsed;
+        var backup = ActionButton("备份本地数据", "将已保存记录备份到新的 SQLite 文件", () =>
+        {
+            if (closing || !backupOperation.IsCompleted) return;
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                Title = "备份本地数据", FileName = $"TimeFlow-backup-{DateTime.Now:yyyyMMdd-HHmmss}",
+                AddExtension = true, DefaultExt = ".db", Filter = "SQLite 备份 (*.db)|*.db", OverwritePrompt = false
+            };
+
+            backupDialogOpen = true;
+            bool confirmed;
+            try { confirmed = dialog.ShowDialog(this) == true; }
+            finally
+            {
+                backupDialogOpen = false;
+                if (!PointerWithinSurface()) leaveTimer.Start();
+            }
+            if (confirmed && !closing) backupOperation = SaveBackup(dialog.FileName);
+        });
+        settingsPanel.Children.Add(backup);
+        settingsPanel.Children.Add(status);
+
+        async Task SaveBackup(string destination)
+        {
+            status.Text = "正在备份已保存的记录…";
+            status.Visibility = Visibility.Visible;
+            try
+            {
+                await session.Ready;
+                if (!session.Snapshot.Initialized)
+                {
+                    status.Text = "记录库尚未就绪，暂不能备份。";
+                    return;
+                }
+
+                await Task.Run(() => store.BackupTo(destination));
+                status.Text = "备份已保存并通过校验。";
+            }
+            catch (Exception)
+            {
+                status.Text = System.IO.File.Exists(destination)
+                    ? "文件已存在，请选择新文件名。"
+                    : "备份失败，请检查目录权限或可用空间。";
+            }
+        }
+    }
+
     private readonly StackPanel statisticsPanel = new() { Visibility = Visibility.Collapsed };
     private void ShowStatistics()
     {

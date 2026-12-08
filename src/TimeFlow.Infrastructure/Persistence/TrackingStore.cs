@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.Sqlite;
 using TimeFlow.Core.Tracking;
 
 namespace TimeFlow.Infrastructure.Persistence;
@@ -30,6 +31,52 @@ public sealed class TrackingStore : ITrackingPersistence
                 throw new InvalidOperationException("The database contains migrations unsupported by this application.");
             db.Database.Migrate();
             db.Database.ExecuteSqlRaw("PRAGMA journal_mode=WAL;");
+        }
+    }
+
+    public void BackupTo(string destinationPath)
+    {
+        string destination = Path.GetFullPath(destinationPath);
+        if (!string.Equals(Path.GetExtension(destination), ".db", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("备份文件需要使用 .db 扩展名。", nameof(destinationPath));
+
+        lock (gate)
+        {
+            if (File.Exists(destination)) throw new IOException("备份目标已存在。");
+            string temporary = Path.Combine(Path.GetDirectoryName(destination)!, $".timeflow-backup-{Guid.NewGuid():N}.tmp");
+            // 只清理本次确实创建的临时文件。和目标同目录，交付时不覆盖已有文件。
+            using (File.Open(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { }
+            try
+            {
+                using (var source = new SqliteConnection(new SqliteConnectionStringBuilder
+                {
+                    DataSource = databasePath, Mode = SqliteOpenMode.ReadOnly, Pooling = false, DefaultTimeout = 5
+                }.ToString()))
+                using (var snapshot = new SqliteConnection(new SqliteConnectionStringBuilder
+                {
+                    DataSource = temporary, Mode = SqliteOpenMode.ReadWrite, Pooling = false, DefaultTimeout = 5
+                }.ToString()))
+                {
+                    source.Open();
+                    snapshot.Open();
+                    source.BackupDatabase(snapshot);
+                    using var check = snapshot.CreateCommand();
+                    check.CommandText = "PRAGMA journal_mode=DELETE;";
+                    if (!string.Equals(check.ExecuteScalar() as string, "delete", StringComparison.OrdinalIgnoreCase))
+                        throw new IOException("备份无法保存为单个 SQLite 文件。");
+
+                    check.CommandText = "PRAGMA integrity_check;";
+                    if (!string.Equals(check.ExecuteScalar() as string, "ok", StringComparison.Ordinal))
+                        throw new IOException("备份完整性检查失败。");
+
+                    check.CommandText = "PRAGMA foreign_key_check;";
+                    if (check.ExecuteScalar() is not null)
+                        throw new IOException("备份外键检查失败。");
+                }
+
+                File.Move(temporary, destination);
+            }
+            finally { File.Delete(temporary); }
         }
     }
 

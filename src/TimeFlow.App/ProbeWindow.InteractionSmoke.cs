@@ -163,6 +163,17 @@ public sealed partial class ProbeWindow
                 using(var file=File.Create(Path.Combine(output,light?"menu-light.png":"menu-dark.png"))) encoder.Save(file);
                 functionMenu.IsOpen=false;
             }
+            OpenFunctionMenu();
+            var preferencesEntry = functionMenu.Items.OfType<System.Windows.Controls.MenuItem>()
+                .Single(x => Equals(x.Header, "偏好设置"));
+            preferencesEntry.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+            functionMenu.IsOpen = false;
+            leaveTimer.Stop();
+            var backupButton = settingsPanel.Children.OfType<System.Windows.Controls.Button>()
+                .Single(x => Equals(x.Content, "备份本地数据"));
+            UpdateLayout();
+            Check(backupButton.IsVisible && backupButton.TranslatePoint(new Point(0, backupButton.ActualHeight), surface).Y < PanelHeight,
+                "manual backup remains visible within preferences");
             ShowStatistics(); Check(statisticsPanel.IsVisible && statisticsPanel.Children.Count==6,"statistics remains available through menu");
             statisticsPanel.Visibility=Visibility.Collapsed; SelectLower(true); await todoOperation;
             return checks;
